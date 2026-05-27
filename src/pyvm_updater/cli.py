@@ -44,8 +44,8 @@ log = get_logger("cli")
 
 @click.group(invoke_without_command=True)
 @click.pass_context
-@click.option("--version", "-v", is_flag=True, help="Show tool version")
-@click.option("--verbose", "-V", is_flag=True, help="Enable verbose output")
+@click.option("--version", "-V", is_flag=True, help="Show tool version")
+@click.option("--verbose", "-v", is_flag=True, help="Enable verbose output")
 @click.option("--quiet", "-q", is_flag=True, help="Suppress non-essential output")
 def cli(ctx: click.Context, version: bool, verbose: bool, quiet: bool) -> None:
     """Python Version Manager - Check and install Python (does NOT modify system defaults)"""
