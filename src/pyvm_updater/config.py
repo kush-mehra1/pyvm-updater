@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__all__ = ["CONFIG_DIR", "CONFIG_FILE", "DEFAULT_CONFIG", "Config", "get_config"]
+
 from typing import Any
 
 from .paths import get_config_dir

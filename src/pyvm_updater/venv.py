@@ -2,6 +2,21 @@
 
 from __future__ import annotations
 
+__all__ = [
+    "DEFAULT_VENV_DIR",
+    "VENV_REGISTRY",
+    "get_venv_dir",
+    "get_venv_registry",
+    "save_venv_registry",
+    "find_python_executable",
+    "create_venv",
+    "list_venvs",
+    "remove_venv",
+    "rename_venv",
+    "duplicate_venv",
+    "get_venv_activate_command",
+]
+
 import json
 import os
 import shutil

@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+__all__ = [
+    "update_python_windows",
+    "update_python_linux",
+    "update_python_macos",
+    "remove_python_windows",
+    "remove_python_linux",
+    "remove_python_macos",
+    "show_python_usage_instructions",
+]
+
 from typing import Any
 
 import click

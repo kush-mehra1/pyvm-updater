@@ -11,6 +11,20 @@ On Windows:
 
 from __future__ import annotations
 
+__all__ = [
+    "get_config_dir",
+    "get_data_dir",
+    "get_cache_dir",
+    "get_config_file",
+    "get_history_file",
+    "get_metadata_db",
+    "get_venv_dir",
+    "get_venv_registry_file",
+    "get_plugins_dir",
+    "migrate_legacy_paths",
+    "ensure_directories",
+]
+
 import logging
 import os
 import platform

@@ -4,6 +4,8 @@ Python Version Manager - TUI Interface
 A clean terminal user interface for managing Python versions
 """
 
+__all__ = ["run_tui", "PyvmTUI"]
+
 import asyncio
 import platform
 import sys

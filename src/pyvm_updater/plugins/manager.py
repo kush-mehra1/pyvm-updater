@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__all__ = ["PluginManager", "get_plugin_manager"]
+
 import importlib.util
 from pathlib import Path
 

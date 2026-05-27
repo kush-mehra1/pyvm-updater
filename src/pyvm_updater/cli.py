@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__all__ = ["cli", "main"]
+
 import json
 import os
 import platform

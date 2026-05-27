@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__all__ = ["HistoryManager"]
+
 import json
 import platform
 import time

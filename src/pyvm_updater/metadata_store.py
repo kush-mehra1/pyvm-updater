@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+__all__ = [
+    "is_cache_stale",
+    "get_releases_from_cache",
+    "get_versions_from_cache",
+    "sync_python_org",
+    "start_background_sync_if_stale",
+]
+
 import sqlite3
 import threading
 import time

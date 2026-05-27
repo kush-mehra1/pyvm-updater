@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+__all__ = [
+    "get_os_info",
+    "is_admin",
+    "validate_version_string",
+    "calculate_sha256",
+    "fetch_remote_sha256",
+    "verify_file_checksum",
+    "download_file",
+]
+
 import hashlib
 import os
 import platform

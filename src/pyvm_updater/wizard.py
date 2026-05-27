@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__all__ = ["WizardScreen"]
+
 import platform
 import re
 from typing import Any
