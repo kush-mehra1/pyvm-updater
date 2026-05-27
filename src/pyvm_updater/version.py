@@ -14,6 +14,7 @@ import requests  # type: ignore
 from bs4 import BeautifulSoup
 from packaging import version as pkg_version
 
+from ._scraping import fetch_python_downloads, parse_download_links, parse_release_schedule, parse_version_links
 from .constants import MAX_RETRIES, REQUEST_TIMEOUT, RETRY_DELAY
 from .metadata_store import (
     get_releases_from_cache,
@@ -266,57 +267,14 @@ def get_active_python_releases() -> list[dict[str, Any]]:
 
 
 def _fetch_active_python_releases_fallback() -> list[dict[str, Any]]:
-    url = "https://www.python.org/downloads/"
-    releases: list[dict[str, Any]] = []
-    response = requests.get(url, timeout=REQUEST_TIMEOUT)
-    response.raise_for_status()
-    soup = BeautifulSoup(response.text, "html.parser")
-    text = soup.get_text()
-    lines = [line.strip() for line in text.split("\n") if line.strip()]
-    start_idx = None
-    for i, line in enumerate(lines):
-        if line == "Release schedule":
-            start_idx = i + 1
-            break
-    if start_idx:
-        i = start_idx
-        while i < len(lines) - 5:
-            line = lines[i]
-            if re.match(r"^\d+\.\d+$", line):
-                series = line
-                status = lines[i + 1] if i + 1 < len(lines) else ""
-                first_release = lines[i + 3] if i + 3 < len(lines) else ""
-                end_support = lines[i + 4] if i + 4 < len(lines) else ""
-                if not status or status.startswith("Looking for"):
-                    break
-                releases.append(
-                    {
-                        "series": series,
-                        "status": status,
-                        "first_release": first_release,
-                        "end_of_support": end_support,
-                        "latest_version": None,
-                    }
-                )
-                i += 6
-            else:
-                i += 1
-    release_links = soup.find_all("span", class_="release-number")
-    series_versions: dict[str, str] = {}
-    for release in release_links:
-        link = release.find("a")
-        if link:
-            version_text = link.get_text(strip=True)
-            if version_text.startswith("Python "):
-                ver = version_text.replace("Python ", "")
-                if validate_version_string(ver):
-                    parts = ver.split(".")
-                    if len(parts) >= 2:
-                        series = f"{parts[0]}.{parts[1]}"
-                        series_versions.setdefault(series, ver)
+    soup = fetch_python_downloads()
+    releases = parse_release_schedule(soup)
+    series_versions = parse_version_links(soup)
     for rel in releases:
         if rel["series"] in series_versions:
             rel["latest_version"] = series_versions[rel["series"]]
+        else:
+            rel["latest_version"] = None
     return releases
 
 
@@ -333,26 +291,8 @@ def get_available_python_versions(limit: int = 50) -> list[dict[str, str]]:
     except Exception:
         pass
     try:
-        url = "https://www.python.org/downloads/"
-        versions: list[dict[str, str]] = []
-        response = requests.get(url, timeout=REQUEST_TIMEOUT)
-        response.raise_for_status()
-        soup = BeautifulSoup(response.text, "html.parser")
-        release_links = soup.find_all("span", class_="release-number")
-        for release in release_links[:limit]:
-            link = release.find("a")
-            if link:
-                version_text = link.get_text(strip=True)
-                if version_text.startswith("Python "):
-                    ver = version_text.replace("Python ", "")
-                    if validate_version_string(ver):
-                        href_val = link.get("href")
-                        if isinstance(href_val, str):
-                            full = f"https://www.python.org{href_val}" if not href_val.startswith("http") else href_val
-                        else:
-                            full = ""
-                        versions.append({"version": ver, "url": full})
-        return versions
+        soup = fetch_python_downloads()
+        return parse_download_links(soup, limit=limit)
     except Exception:
         return []
 

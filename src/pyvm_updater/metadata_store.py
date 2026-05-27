@@ -5,11 +5,8 @@ import threading
 import time
 from typing import Any
 
-import requests  # type: ignore
-from bs4 import BeautifulSoup
-
-from .constants import MAX_RETRIES, METADATA_DB, METADATA_TTL_SECONDS, REQUEST_TIMEOUT, RETRY_DELAY
-from .utils import validate_version_string
+from ._scraping import fetch_python_downloads, parse_download_links, parse_release_schedule, parse_version_links
+from .constants import MAX_RETRIES, METADATA_DB, METADATA_TTL_SECONDS, RETRY_DELAY
 
 
 def _connect() -> sqlite3.Connection:
@@ -74,94 +71,37 @@ def get_versions_from_cache(limit: int = 50) -> list[dict[str, str]]:
 
 
 def sync_python_org() -> None:
-    url = "https://www.python.org/downloads/"
     for attempt in range(MAX_RETRIES):
         try:
-            resp = requests.get(url, timeout=REQUEST_TIMEOUT)
-            resp.raise_for_status()
-            soup = BeautifulSoup(resp.text, "html.parser")
-            text = soup.get_text()
-            lines = [line.strip() for line in text.split("\n") if line.strip()]
-            start_idx = None
-            for i, line in enumerate(lines):
-                if line == "Release schedule":
-                    start_idx = i + 1
-                    break
-            releases: list[dict[str, Any]] = []
-            if start_idx:
-                i = start_idx
-                while i < len(lines) - 5:
-                    line = lines[i]
-                    if validate_version_string(line) and line.count(".") == 1:
-                        series = line
-                        status = lines[i + 1] if i + 1 < len(lines) else ""
-                        first_release = lines[i + 3] if i + 3 < len(lines) else ""
-                        end_support = lines[i + 4] if i + 4 < len(lines) else ""
-                        if status and not status.startswith("Looking for"):
-                            releases.append(
-                                {
-                                    "series": series,
-                                    "status": status,
-                                    "first_release": first_release,
-                                    "end_of_support": end_support,
-                                }
-                            )
-                        i += 6
-                    else:
-                        i += 1
-            release_links = soup.find_all("span", class_="release-number")
-            series_versions: dict[str, str] = {}
-            for release in release_links:
-                link = release.find("a")
-                if link:
-                    version_text = link.get_text(strip=True)
-                    if version_text.startswith("Python "):
-                        ver = version_text.replace("Python ", "")
-                        if validate_version_string(ver):
-                            parts = ver.split(".")
-                            if len(parts) >= 2:
-                                series = f"{parts[0]}.{parts[1]}"
-                                series_versions.setdefault(series, ver)
-            with _connect() as conn:
-                for rel in releases:
-                    lv = series_versions.get(rel["series"])
-                    conn.execute(
-                        "INSERT OR REPLACE INTO series(series, status, first_release, end_of_support, latest_version, source, fetched_at) VALUES(?,?,?,?,?,?,?)",
-                        (
-                            rel["series"],
-                            rel["status"],
-                            rel["first_release"],
-                            rel["end_of_support"],
-                            lv,
-                            "python.org",
-                            _now(),
-                        ),
-                    )
+            soup = fetch_python_downloads()
+            releases = parse_release_schedule(soup)
+            series_versions = parse_version_links(soup)
+            conn = _connect()
+            for rel in releases:
+                lv = series_versions.get(rel["series"])
                 conn.execute(
-                    "INSERT OR REPLACE INTO meta(key, value) VALUES('last_sync', ?)",
-                    (str(_now()),),
+                    "INSERT OR REPLACE INTO series(series, status, first_release, end_of_support, latest_version, source, fetched_at) VALUES(?,?,?,?,?,?,?)",
+                    (
+                        rel["series"],
+                        rel["status"],
+                        rel["first_release"],
+                        rel["end_of_support"],
+                        lv,
+                        "python.org",
+                        _now(),
+                    ),
                 )
-                release_links = soup.find_all("span", class_="release-number")
-                for release in release_links[:200]:
-                    link = release.find("a")
-                    if link:
-                        vt = link.get_text(strip=True)
-                        if vt.startswith("Python "):
-                            ver = vt.replace("Python ", "")
-                            if validate_version_string(ver):
-                                href_val = link.get("href")
-                                if isinstance(href_val, str):
-                                    full = (
-                                        f"https://www.python.org{href_val}"
-                                        if not href_val.startswith("http")
-                                        else href_val
-                                    )
-                                else:
-                                    full = ""
-                                conn.execute(
-                                    "INSERT OR REPLACE INTO versions(version, url, source, fetched_at) VALUES(?,?,?,?)",
-                                    (ver, full, "python.org", _now()),
-                                )
+            conn.execute(
+                "INSERT OR REPLACE INTO meta(key, value) VALUES('last_sync', ?)",
+                (str(_now()),),
+            )
+            versions = parse_download_links(soup, limit=200)
+            for v in versions:
+                conn.execute(
+                    "INSERT OR REPLACE INTO versions(version, url, source, fetched_at) VALUES(?,?,?,?)",
+                    (v["version"], v["url"], "python.org", _now()),
+                )
+            conn.commit()
             return
         except Exception:
             if attempt < MAX_RETRIES - 1:
