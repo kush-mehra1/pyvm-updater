@@ -25,24 +25,41 @@ pyvm-updater/
 │   ├── history.py              # Installation history tracking
 │   ├── installers.py           # Platform-specific installers
 │   ├── logging_config.py       # Logging configuration
+│   ├── metadata_store.py       # Python release metadata cache (sqlite)
+│   ├── paths.py                # XDG-compliant path helpers
+│   ├── plugins/                # Plugin system
+│   │   ├── __init__.py
+│   │   ├── base.py             # Plugin base class
+│   │   ├── manager.py          # Plugin discovery and loading
+│   │   └── standard.py         # Built-in plugin implementations
 │   ├── tui.py                  # Terminal User Interface (textual)
 │   ├── utils.py                # Utility functions
 │   ├── venv.py                 # Virtual environment management
-│   └── version.py              # Version checking and fetching
+│   ├── version.py              # Version checking and fetching
+│   └── wizard.py               # Interactive installation wizard
 │
 ├── tests/                      # Test suite
 │   ├── __init__.py
-│   ├── test_history.py         # Tests for history module
-│   ├── test_utils.py           # Tests for utils module
-│   ├── test_venv.py            # Tests for venv module
-│   └── test_version.py         # Tests for version module
+│   ├── test_cli.py
+│   ├── test_cli_use.py
+│   ├── test_colorized_list.py
+│   ├── test_history.py
+│   ├── test_json_output.py
+│   ├── test_paths.py
+│   ├── test_plugins.py
+│   ├── test_spinner.py
+│   ├── test_store_detection.py
+│   ├── test_utils.py
+│   ├── test_venv.py
+│   ├── test_venv_duplicate.py
+│   ├── test_venv_rename.py
+│   └── test_version.py
 │
 └── docs/                       # Documentation
-    ├── CRITICAL_SECURITY_FIX_v1.2.1.md
-    ├── FIXES_SUMMARY.md
     ├── INSTALL.md
     ├── QUICK_REFERENCE.md
-    └── QUICKSTART.md
+    ├── QUICKSTART.md
+    └── SECURITY_FIX_v1.2.1.md
 ```
 
 ## Module Descriptions
@@ -53,15 +70,19 @@ pyvm-updater/
 |--------|-------------|
 | `__init__.py` | Package metadata including version and author |
 | `cli.py` | Command-line interface using Click framework |
-| `config.py` | Configuration file management (~/.config/pyvm/config.toml) |
+| `config.py` | Configuration file management (XDG-compliant paths) |
 | `constants.py` | Network timeouts, file paths, and other constants |
 | `history.py` | Tracks installation/update history for rollback support |
 | `installers.py` | Platform-specific Python installation logic |
 | `logging_config.py` | Configurable logging with verbose/quiet modes |
+| `metadata_store.py` | SQLite-backed cache for python.org release metadata |
+| `paths.py` | XDG Base Directory helpers for config, data, and cache paths |
+| `plugins/` | Extensible plugin system for custom installers and commands |
 | `tui.py` | Interactive Terminal User Interface using Textual |
 | `utils.py` | Helper functions for downloads, checksums, and validation |
 | `venv.py` | Virtual environment creation and management |
 | `version.py` | Version checking against python.org |
+| `wizard.py` | Interactive installation wizard for TUI |
 
 ## CLI Commands
 
@@ -74,16 +95,20 @@ pyvm-updater/
 | `pyvm remove <version>` | Remove an installed Python version |
 | `pyvm rollback` | Undo the last installation |
 | `pyvm config` | View or manage configuration |
+| `pyvm doctor` | Run environment diagnostics |
+| `pyvm use <version>` | Set session-level Python version |
 | `pyvm venv create <name>` | Create a virtual environment |
 | `pyvm venv list` | List virtual environments |
 | `pyvm venv activate <name>` | Show activation command |
 | `pyvm venv remove <name>` | Remove a virtual environment |
+| `pyvm venv rename <old> <new>` | Rename a virtual environment |
+| `pyvm venv duplicate <src> <dst>` | Duplicate a virtual environment |
 | `pyvm tui` | Launch interactive TUI |
 | `pyvm info` | Show system information |
 
 ## Configuration
 
-Configuration is stored at `~/.config/pyvm/config.toml`:
+Configuration is stored in an XDG-compliant location (default `~/.config/pyvm/config.toml`):
 
 ```toml
 [general]
@@ -126,6 +151,7 @@ pytest tests/test_utils.py -v
 | packaging | Version comparison |
 | click | CLI framework |
 | textual | Terminal UI framework |
+| rich | Terminal formatting |
 
 ### Development
 
@@ -171,7 +197,7 @@ python -m build
 
 # Output in dist/
 # - pyvm_updater-X.Y.Z.tar.gz (source)
-# - pyvm_updater-X.Y.Z-py3-none-any.whl (wheel)
+# - pyvm_updater-X.Y.Z-py3none-any.whl (wheel)
 ```
 
 ## GitHub Actions
