@@ -199,7 +199,7 @@ def install(
         return
 
     try:
-        if not validate_version_string(version) or len(version.split(".")) < 3:
+        if not validate_version_string(version):
             click.echo(f"Error: Invalid version format: {version}")
             click.echo("Version must be in format: X.Y.Z (e.g., 3.12.1)")
             sys.exit(1)
@@ -485,7 +485,7 @@ def update(
         install_version = None
 
         if target_version:
-            if not validate_version_string(target_version) or len(target_version.split(".")) < 3:
+            if not validate_version_string(target_version):
                 click.echo(f"❌ Error: Invalid version format: {target_version}")
                 click.echo("Version must be in format: X.Y.Z (e.g., 3.11.5)")
                 sys.exit(1)

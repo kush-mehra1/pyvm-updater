@@ -1,6 +1,6 @@
 """Tests for pyvm_updater.utils module."""
 
-from pyvm_updater.utils import get_os_info, validate_version_string
+from pyvm_updater.utils import get_os_info, is_version_like, validate_version_string
 
 
 class TestValidateVersionString:
@@ -13,13 +13,22 @@ class TestValidateVersionString:
         assert validate_version_string("2.7.18") is True
 
     def test_valid_major_minor(self):
-        """Test valid X.Y format."""
-        assert validate_version_string("3.11") is True
-        assert validate_version_string("3.9") is True
+        """Test X.Y format is not accepted by validate_version_string."""
+        assert validate_version_string("3.11") is False
+        assert validate_version_string("3.9") is False
+
+    def test_major_minor_is_version_like(self):
+        """Test X.Y format accepted by is_version_like."""
+        assert is_version_like("3.11") is True
+        assert is_version_like("3.9") is True
 
     def test_valid_extended_version(self):
-        """Test valid X.Y.Z.A format."""
-        assert validate_version_string("3.11.5.1") is True
+        """Test X.Y.Z.A format is not accepted by validate_version_string."""
+        assert validate_version_string("3.11.5.1") is False
+
+    def test_extended_is_version_like(self):
+        """Test X.Y.Z.A format accepted by is_version_like."""
+        assert is_version_like("3.11.5.1") is True
 
     def test_invalid_empty_string(self):
         """Test empty string returns False."""

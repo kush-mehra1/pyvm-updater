@@ -9,7 +9,7 @@ import requests  # type: ignore
 from bs4 import BeautifulSoup
 
 from .constants import MAX_RETRIES, METADATA_DB, METADATA_TTL_SECONDS, REQUEST_TIMEOUT, RETRY_DELAY
-from .utils import validate_version_string
+from .utils import is_version_like, validate_version_string
 
 
 def _connect() -> sqlite3.Connection:
@@ -92,7 +92,7 @@ def sync_python_org() -> None:
                 i = start_idx
                 while i < len(lines) - 5:
                     line = lines[i]
-                    if validate_version_string(line) and line.count(".") == 1:
+                    if is_version_like(line) and line.count(".") == 1:
                         series = line
                         status = lines[i + 1] if i + 1 < len(lines) else ""
                         first_release = lines[i + 3] if i + 3 < len(lines) else ""

@@ -52,12 +52,18 @@ def is_admin() -> bool:
         return False
 
 
-def validate_version_string(version_str: str) -> bool:
-    """Validate that version string matches expected format (e.g., 3.11.5)."""
+def is_version_like(version_str: str) -> bool:
+    """Check if string looks like a version (X.Y, X.Y.Z, etc.)."""
     if not version_str:
         return False
-    pattern = r"^\d+\.\d+(\.\d+)*$"
-    return bool(re.match(pattern, version_str))
+    return bool(re.match(r"^\d+\.\d+(\.\d+)*$", version_str))
+
+
+def validate_version_string(version_str: str) -> bool:
+    """Validate that version string is a full semver (X.Y.Z)."""
+    if not version_str:
+        return False
+    return bool(re.match(r"^\d+\.\d+\.\d+$", version_str))
 
 
 def calculate_sha256(file_path: str) -> str:
